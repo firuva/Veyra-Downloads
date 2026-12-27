@@ -1,0 +1,21 @@
+name: Publish verified Veyra 1.0.2
+on:
+  push:
+    paths: ['.github/workflows/apk102.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and distribute
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=Veyra-1.0.2-test.apk
+          echo "d1c6fd3048da2e0cd49a9e9d7edd9bd5b891ce91ea8fd9640cba1d2725f151c4  $file" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$file"
+          id=499591170
+          curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/vnd.android.package-archive" --data-binary "@$file" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$file"
