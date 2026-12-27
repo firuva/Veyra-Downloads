@@ -1,0 +1,25 @@
+name: Publish verified Android package
+on:
+  push:
+    paths: ['.github/workflows/release.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and distribute
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=Veyra-1.0.1-test.apk
+          echo "9cb3b6348b87778a4c62b856cb720184ea8f298e4043705626ea289bf965235b  $file" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$file"
+          gh release create v1.0.1-test --draft --title "Veyra 1.0.1 · Android 8–14" --notes "Скачайте Veyra-1.0.1-test.apk и откройте из папки Загрузки. Если браузер не открывает APK, скачайте Veyra-1.0.1-Android.zip и распакуйте перед установкой."
+          id=$(gh api repos/$GITHUB_REPOSITORY/releases/tags/v1.0.1-test --jq .id 2>/dev/null || gh api repos/$GITHUB_REPOSITORY/releases --jq '.[0].id')
+          curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/vnd.android.package-archive" --data-binary "@$file" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$file"
+          zip Veyra-1.0.1-Android.zip "$file"
+          gh release upload v1.0.1-test Veyra-1.0.1-Android.zip
+          gh release edit v1.0.1-test --draft=false --prerelease
